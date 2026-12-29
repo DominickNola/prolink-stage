@@ -1,6 +1,6 @@
 {
   "name": "prolink-stage",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lightweight Pioneer CDJ-3000 / DJS-1000 Pro DJ Link 2-Deck Video Mixer, Set Cue Crate & 4-Corner WebGL2 Projection Mapper for macOS (Apple Silicon M2)",
   "type": "module",
   "main": "src/server/index.js",

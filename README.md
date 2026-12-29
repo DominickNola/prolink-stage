@@ -1,8 +1,8 @@
-# PROLINK STAGE `// V1`
+# PROLINK STAGE `// V1.1`
 
-Lightweight **Pioneer CDJ-3000 & DJS-1000 Pro DJ Link 2-Deck Video Mixer**, **Standalone Set Cue Player**, and **60fps WebGL2 4-Corner Projection Surface Mapper** built for **Apple Silicon (Mac mini M2)**.
+Lightweight **Pioneer CDJ-3000 & DJS-1000 Pro DJ Link 2-Deck Video Mixer**, **RMX & Beat GPU Stage FX Rack**, **Standalone Set Cue Player**, and **60fps WebGL2 4-Corner Projection Surface Mapper** built for **Apple Silicon (Mac mini M2)**.
 
-Designed for live performers who pre-bake animations into `.mp4` (with optional `.json` timeline sidecars) and want zero-thought, phrase-locked stage projection—plus a full Traktor-style 2-deck video mixer and setlist cue player when performing without CDJs.
+Designed for live performers who pre-bake animations into `.mp4` (with optional `.json` timeline sidecars) and want zero-thought, phrase-locked stage projection—plus tactile live emphasis FX and a full Traktor-style 2-deck video mixer when performing without CDJs.
 
 ---
 
@@ -10,6 +10,11 @@ Designed for live performers who pre-bake animations into `.mp4` (with optional 
 
 - **Direct Pro DJ Link Sync (Zero Extra Hardware):** Listens natively on UDP ports `50000`, `50001`, and `50002` (with built-in Virtual CDJ announcer) through your booth router. Tracks **2x CDJ-3000** + **1x DJS-1000** BPM, pitch %, `BAR : BEAT`, play/cue/loop state, and **Master** deck handoffs.
 - **Hands-Off Phrase Mixing (`AUTO-FOLLOW MASTER`):** Deck A mirrors CDJ-3000 #1; Deck B mirrors CDJ-3000 #2. When Master switches at your phrase boundary, the center video crossfader automatically fires an **Instant Cut** or **1 / 4 / 8-Beat Optical Crossfade** (with `MIX`, `ADD`, or `LUMA` blend modes + `DJS-1000 Loop Overlay`).
+- **Collapsible RMX & Beat GPU Stage FX Rack (Zero CPU Overhead):**
+  - **4 Build-Up FX (`NEON EDGE`, `LIGHTBEAM`, `STROBE ROLL`, `TUNNEL ZOOM`)** + **4 Impact/Atmosphere FX (`RGB PRISM`, `SLICE GLITCH`, `KALEIDO`, `LED MATRIX`)** running in the single-pass WebGL2 shader.
+  - **Touch X-Y Pad (`INTENSITY` × `1/1 .. 1/16` Beat Rate)**, rotary **Macro Dry/Wet / Sub-Param / Resonance** knobs, and **`HOLD` (Piano) / `LATCH`** pad modes.
+  - **Hands-Free `4-BAR` & `8-BAR AUTO BUILD` Risers:** Tap once to ride the live BPM grid up to peak 1/16 intensity and **auto-release right on Beat 1 of the drop**.
+  - **RMX `RELEASE / DROP [KILL FX · R]` Paddle:** Fires a 220ms optical exit punch and resets all active FX back to 100% clean video.
 - **PLL Micro-Pitch Video Lock:** Smoothly slews HTML5 / Apple VideoToolbox playback rate within `±6%` to hold `< 8 ms` sync without frame-dropping seeks, snapping instantaneously only on Hot Cues, loops, or track loads.
 - **Standalone 2-Deck Mixer & Set Cue Crate (No-CDJ Mode):**
   - Every cue row features **`LOAD A`**, **`LOAD B`**, and an immediate **`PLAY NOW`** trigger.
@@ -68,6 +73,10 @@ Drop your rendered `.mp4` files (and optional `.json` sidecars from your JSON ti
     { "bar": 1, "label": "Intro", "color": "#f97316" },
     { "bar": 17, "label": "Buildup", "color": "#f59e0b" },
     { "bar": 33, "label": "Main Drop", "color": "#ef4444" }
+  ],
+  "fxCues": [
+    { "startBar": 29, "endBar": 33, "fx": "NEON_EDGE", "intensity": 0.8, "beatDiv": 0.5 },
+    { "startBar": 33, "endBar": 35, "fx": "RGB_PRISM", "intensity": 0.85, "beatDiv": 1.0 }
   ]
 }
 ```

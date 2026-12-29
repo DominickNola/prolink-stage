@@ -80,6 +80,15 @@ function normalizeSidecar(raw = {}, fallbackHints = {}) {
       label: String(p.label ?? p.name ?? `Cue ${idx + 1}`),
       color: String(p.color ?? '#f97316'),
     })),
+    fxCues: Array.isArray(raw.fxCues)
+      ? raw.fxCues.map((fc) => ({
+          startBar: Number(fc.startBar ?? fc.bar ?? 1) || 1,
+          endBar: Number(fc.endBar ?? (Number(fc.startBar ?? fc.bar ?? 1) + Number(fc.bars ?? 2))) || 3,
+          fx: String(fc.fx ?? 'NEON_EDGE'),
+          intensity: Number(fc.intensity ?? 0.75),
+          beatDiv: Number(fc.beatDiv ?? 0.5),
+        }))
+      : [],
   };
 }
 

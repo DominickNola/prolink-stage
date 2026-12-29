@@ -1,4 +1,4 @@
-import { WebGLSurfaceMapper } from './webgl-mapper.js';
+import { WebGLSurfaceMapper, DEFAULT_FX_RENDER_STATE } from './webgl-mapper.js';
 
 const canvas = document.getElementById('projector-canvas');
 const videoA = document.getElementById('proj-video-a');
@@ -19,6 +19,7 @@ let renderState = {
   blendMode: 'mix',
   djsWeight: 0,
   showGrid: false,
+  fx: { ...DEFAULT_FX_RENDER_STATE },
 };
 
 const loadedUrls = { A: '', B: '', DJS: '' };
@@ -72,6 +73,7 @@ function handleTransportMessage(msg) {
   if (msg.blendMode) renderState.blendMode = msg.blendMode;
   if (msg.djsWeight !== undefined) renderState.djsWeight = Number(msg.djsWeight) || 0;
   if (msg.showGrid !== undefined) renderState.showGrid = Boolean(msg.showGrid);
+  if (msg.fx) renderState.fx = msg.fx;
 
   syncDeckVideo('A', videoA, msg.deckA);
   syncDeckVideo('B', videoB, msg.deckB);
@@ -150,6 +152,7 @@ function renderLoop() {
     blendMode: renderState.blendMode,
     djsWeight: renderState.djsWeight,
     showGrid: renderState.showGrid,
+    fx: renderState.fx,
   });
   requestAnimationFrame(renderLoop);
 }

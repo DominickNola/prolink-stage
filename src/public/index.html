@@ -20,7 +20,7 @@
     <!-- TOP SYSTEM & PRO DJ LINK BAR -->
     <header class="top-bar" id="top-header">
       <div class="brand-group">
-        <h1 class="brand-title">PROLINK STAGE <span class="brand-slash">// V1</span></h1>
+        <h1 class="brand-title">PROLINK STAGE <span class="brand-slash">// V1.1</span></h1>
         <div class="mode-switch" role="tablist" aria-label="Operating Mode">
           <button id="btn-mode-prolink" class="mode-btn active-prolink" type="button">
             PRO DJ LINK SYNC
@@ -367,6 +367,186 @@
 
       <!-- HIDDEN DJS-1000 OVERLAY VIDEO ELEMENT FOR GPU COMPOSITOR -->
       <video id="video-djs-overlay" playsinline muted loop preload="auto" hidden></video>
+
+      <!-- MIDDLE HORIZONTAL STRIP: STAGE FX RACK // RMX & BEAT FX -->
+      <section class="fx-rack-panel" id="fx-rack-panel" aria-label="Stage FX Rack">
+        <div class="fx-rack-header">
+          <div class="fx-rack-title-group">
+            <h2 class="panel-title">
+              STAGE FX RACK <span class="fx-slash">// RMX &amp; BEAT FX</span>
+            </h2>
+            <span class="fx-status-pill" id="fx-active-readout">BYPASS · CLEAN</span>
+          </div>
+          <div class="fx-rack-toolbar">
+            <button
+              id="btn-json-autofx"
+              class="mini-btn active-toggle"
+              type="button"
+              title="Automatically fire fxCues embedded in pre-production JSON sidecar files"
+            >
+              JSON AUTO-FX: ON
+            </button>
+            <button
+              id="btn-toggle-fx-rack"
+              class="mini-btn"
+              type="button"
+              aria-expanded="true"
+            >
+              HIDE FX RACK
+            </button>
+          </div>
+        </div>
+
+        <div class="fx-rack-body" id="fx-rack-body">
+          <!-- ZONE 1: BUILD-UP FX + MACRO DRY/WET -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">BUILD-UP FX</div>
+            <div class="fx-build-layout">
+              <div class="fx-pad-grid">
+                <button class="fx-pad build-amber" id="fx-pad-1" data-fx-bit="1" data-fx-name="NEON EDGE" type="button">
+                  NEON EDGE
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-2" data-fx-bit="2" data-fx-name="LIGHTBEAM" type="button">
+                  LIGHTBEAM
+                </button>
+                <button class="fx-pad build-amber" id="fx-pad-4" data-fx-bit="4" data-fx-name="STROBE ROLL" type="button">
+                  STROBE ROLL
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-8" data-fx-bit="8" data-fx-name="TUNNEL ZOOM" type="button">
+                  TUNNEL ZOOM
+                </button>
+              </div>
+
+              <div class="fx-knobs-cluster">
+                <div class="macro-knob-wrap">
+                  <span class="macro-pct" id="label-fx-macro">72%</span>
+                  <div
+                    class="rotary-knob large"
+                    id="knob-fx-macro"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Macro Dry Wet Intensity"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="72"
+                    title="Drag up/down to sweep Macro Dry/Wet (double-click to reset)"
+                  >
+                    <div class="knob-cap">
+                      <span class="knob-needle" id="needle-fx-macro"></span>
+                    </div>
+                  </div>
+                  <span class="knob-caption">MACRO DRY/WET</span>
+                </div>
+
+                <div class="sub-knobs-col">
+                  <div class="mini-knob-wrap">
+                    <div
+                      class="rotary-knob small"
+                      id="knob-fx-sub"
+                      role="slider"
+                      tabindex="0"
+                      aria-label="FX Sub Parameter"
+                      title="Drag up/down to adjust FX Color / Slice Density"
+                    >
+                      <div class="knob-cap">
+                        <span class="knob-needle cyan" id="needle-fx-sub"></span>
+                      </div>
+                    </div>
+                    <span class="knob-caption">SUB-PARAM</span>
+                  </div>
+                  <div class="mini-knob-wrap">
+                    <div
+                      class="rotary-knob small"
+                      id="knob-fx-res"
+                      role="slider"
+                      tabindex="0"
+                      aria-label="FX Resonance"
+                      title="Drag up/down to adjust Edge / Feedback Resonance"
+                    >
+                      <div class="knob-cap">
+                        <span class="knob-needle cyan" id="needle-fx-res"></span>
+                      </div>
+                    </div>
+                    <span class="knob-caption">RESONANCE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZONE 2: TOUCH X-Y & HANDS-FREE AUTO-RISER -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">TOUCH X-Y &amp; AUTO-RISER</div>
+            <div class="fx-xy-riser-layout">
+              <div class="xy-pad-block">
+                <div class="xy-pad-row">
+                  <div class="xy-pad-surface" id="fx-xy-pad" title="Drag X for Intensity, Y for Beat Rate (1/1 to 1/16)">
+                    <div class="xy-crosshair-h" id="fx-xy-line-h"></div>
+                    <div class="xy-crosshair-v" id="fx-xy-line-v"></div>
+                    <div class="xy-reticle" id="fx-xy-reticle"></div>
+                  </div>
+                  <div class="xy-rate-scale" id="fx-rate-pills">
+                    <button class="rate-pill" data-div="4" type="button">1/1</button>
+                    <button class="rate-pill" data-div="2" type="button">1/2</button>
+                    <button class="rate-pill active" data-div="1" type="button">1/4</button>
+                    <button class="rate-pill" data-div="0.5" type="button">1/8</button>
+                    <button class="rate-pill" data-div="0.25" type="button">1/16</button>
+                  </div>
+                </div>
+                <div class="xy-axis-caption">&larr; INTENSITY &rarr;</div>
+              </div>
+
+              <div class="auto-riser-col">
+                <span class="knob-caption">HANDS-FREE</span>
+                <button id="btn-riser-4bar" class="riser-btn" type="button">
+                  4-BAR AUTO BUILD
+                </button>
+                <div class="riser-led-bar" id="fx-riser-leds" aria-label="Auto Build Progress">
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                </div>
+                <button id="btn-riser-8bar" class="riser-btn" type="button">
+                  8-BAR AUTO BUILD
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZONE 3: IMPACT FX & RMX RELEASE / DROP LEVER -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">IMPACT FX &amp; RELEASE</div>
+            <div class="fx-impact-layout">
+              <div class="fx-pad-grid">
+                <button class="fx-pad impact-red" id="fx-pad-16" data-fx-bit="16" data-fx-name="RGB PRISM" type="button">
+                  RGB PRISM
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-32" data-fx-bit="32" data-fx-name="SLICE GLITCH" type="button">
+                  SLICE GLITCH
+                </button>
+                <button class="fx-pad impact-red" id="fx-pad-64" data-fx-bit="64" data-fx-name="KALEIDO" type="button">
+                  KALEIDO
+                </button>
+                <button class="fx-pad build-amber" id="fx-pad-128" data-fx-bit="128" data-fx-name="LED MATRIX" type="button">
+                  LED MATRIX
+                </button>
+              </div>
+
+              <div class="release-lever-col">
+                <button id="btn-fx-latch" class="latch-mode-btn" type="button" title="HOLD = Piano momentary pads | LATCH = Toggle pads on/off">
+                  MODE: LATCH
+                </button>
+                <button id="btn-fx-release" class="rmx-release-paddle" type="button" title="Fire optical drop snap and kill all active FX [Key: R]">
+                  <span class="paddle-bar"></span>
+                  <span class="paddle-label">RELEASE / DROP</span>
+                  <span class="paddle-sub">[KILL FX · R]</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- LOWER PANEL: SET CUE LIST // STANDALONE & CRATE -->
       <section class="crate-panel" aria-label="Set Cue List and Video Crate">

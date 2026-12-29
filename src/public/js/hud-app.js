@@ -1,5 +1,6 @@
-import { WebGLSurfaceMapper } from './webgl-mapper.js';
+import { WebGLSurfaceMapper, DEFAULT_FX_RENDER_STATE } from './webgl-mapper.js';
 import { VideoDeckController, CrossfadeAnimator } from './sync-engine.js';
+import { StageFxController } from './fx-controller.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -13,6 +14,7 @@ const deckDjs = new VideoDeckController('DJS', videoDjs);
 
 const masterMapper = new WebGLSurfaceMapper($('canvas-master-preview'));
 const xfaderAnim = new CrossfadeAnimator();
+const fxRack = new StageFxController();
 const localBus = 'BroadcastChannel' in window ? new BroadcastChannel('prolink-stage-bus') : null;
 
 let ws = null;
@@ -24,6 +26,7 @@ let searchQuery = '';
 let pendingQuantizedGo = null; // { targetPerfMs, cueIndex }
 let draggingCornerIdx = null;
 let lastMasterDeviceId = null;
+let latestFxState = { ...DEFAULT_FX_RENDER_STATE };
 
 // FPS measurement
 let frameCounter = 0;
@@ -646,6 +649,7 @@ function broadcastTransportToProjector() {
     blendMode: appState.blendMode || 'mix',
     djsWeight: appState.djsOverlayActive ? appState.djsOverlayOpacity || 0.85 : 0,
     showGrid: Boolean(appState.showCalibrationGrid),
+    fx: latestFxState,
     deckA: {
       streamUrl: deckA.clip?.streamUrl || '',
       currentTime: deckA.video.currentTime || 0,
@@ -672,7 +676,7 @@ function broadcastTransportToProjector() {
   if (localBus) localBus.postMessage(payload);
 
   const now = performance.now();
-  if (now - lastRemoteWsBroadcastMs > 90) {
+  if (now - lastRemoteWsBroadcastMs > 75) {
     lastRemoteWsBroadcastMs = now;
     sendWs(payload);
   }
@@ -733,6 +737,30 @@ function mainAnimationLoop() {
       drawPhraseStrip($('canvas-phrase-a'), deckA, appState.mode === 'prolink' ? d1 : null);
       drawPhraseStrip($('canvas-phrase-b'), deckB, appState.mode === 'prolink' ? d2 : null);
 
+      // Compute continuous musical beat phase for Stage FX Rack shaders & auto-risers
+      const activeDeck = (appState.crossfader || 0) <= 0.5 ? deckA : deckB;
+      let beatFloat = 0;
+      let currentBar = 1;
+      if (appState.mode === 'prolink') {
+        const masterDev = devices.find((d) => d.isMaster) || d1 || d2;
+        if (masterDev) {
+          const msPerBeat = 60000 / Math.max(30, masterDev.trackBpm || 128);
+          beatFloat = Math.max(0, (masterDev.playheadMs || 0) / msPerBeat);
+          currentBar = masterDev.bar || 1;
+        }
+      } else {
+        const m = activeDeck.getMetrics();
+        const secPerBeat = 60 / Math.max(30, m.bpm || 128);
+        beatFloat = Math.max(0, m.currentTimeSec / secPerBeat);
+        currentBar = m.bar;
+      }
+
+      latestFxState = fxRack.step({
+        beatFloat,
+        currentBar,
+        activeClip: activeDeck.clip,
+      });
+
       masterMapper.render({
         videoA,
         videoB,
@@ -742,6 +770,7 @@ function mainAnimationLoop() {
         blendMode: appState.blendMode || 'mix',
         djsWeight: appState.djsOverlayActive ? appState.djsOverlayOpacity || 0.85 : 0,
         showGrid: Boolean(appState.showCalibrationGrid),
+        fx: latestFxState,
       });
 
       broadcastTransportToProjector();
@@ -1117,5 +1146,6 @@ function connectWebSocket() {
 }
 
 bindEvents();
+fxRack.bindDom();
 connectWebSocket();
 requestAnimationFrame(mainAnimationLoop);

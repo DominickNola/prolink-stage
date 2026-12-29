@@ -11,8 +11,48 @@ import {
   StatusFlag,
 } from '../src/server/prolink-udp.js';
 import { parseFilenameHints } from '../src/server/media-library.js';
-import { computeInverseHomographyMat3 } from '../src/public/js/webgl-mapper.js';
+import { computeInverseHomographyMat3, FX_BITS } from '../src/public/js/webgl-mapper.js';
+import { StageFxController } from '../src/public/js/fx-controller.js';
 import { startStageServer } from '../src/server/index.js';
+
+test('StageFxController ramps 4-Bar Auto-Build and auto-releases on Beat 17 drop', () => {
+  globalThis.document = globalThis.document || { getElementById: () => null };
+  const fx = new StageFxController();
+  fx.currentBeatFloat = 0;
+  fx.startAutoRiser(4); // 16 beats
+
+  // Halfway through 4-bar riser (beat 8): active buildup mask + rising intensity
+  const mid = fx.step({ beatFloat: 8 });
+  assert.ok((mid.mask & FX_BITS.NEON_EDGE) !== 0);
+  assert.ok(mid.intensity > 0.45 && mid.intensity < 0.8);
+
+  // Final bar (beat 14): snare-roll Strobe chopper automatically joins at 1/16 rate
+  const endBar = fx.step({ beatFloat: 14 });
+  assert.ok((endBar.mask & FX_BITS.STROBE_ROLL) !== 0);
+  assert.equal(endBar.beatDiv, 0.25);
+
+  // Beat 17 (16 beats elapsed -> Drop!): auto-releases back to clean mask=0 with releaseFlash=1.0
+  const drop = fx.step({ beatFloat: 16.05 });
+  assert.equal(drop.mask, 0);
+  assert.equal(fx.riser.active, false);
+  assert.ok(drop.releaseFlash > 0.9);
+});
+
+test('StageFxController executes pre-production JSON sidecar fxCues hands-free', () => {
+  globalThis.document = globalThis.document || { getElementById: () => null };
+  const fx = new StageFxController();
+  const mockClip = {
+    fxCues: [{ startBar: 17, endBar: 21, fx: 'RGB_PRISM', intensity: 0.88, beatDiv: 0.5 }],
+  };
+
+  const before = fx.step({ beatFloat: 8, currentBar: 3, activeClip: mockClip });
+  assert.equal(before.mask, 0);
+
+  const during = fx.step({ beatFloat: 64, currentBar: 17, activeClip: mockClip });
+  assert.equal(during.mask, FX_BITS.RGB_PRISM);
+  assert.equal(during.intensity, 0.88);
+  assert.equal(during.beatDiv, 0.5);
+});
 
 test('Pro DJ Link announce packet round-trips cleanly', () => {
   const pkt = makeAnnouncePacket({
