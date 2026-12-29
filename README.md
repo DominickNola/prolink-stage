@@ -1,5 +1,8 @@
 # PROLINK STAGE `// V1.1`
 
+<img width="2160" height="1303" alt="IMG_3319" src="https://github.com/user-attachments/assets/9c69e4a3-0246-4b5e-8535-255b4e4ff080" />
+
+
 Lightweight **Pioneer CDJ-3000 & DJS-1000 Pro DJ Link 2-Deck Video Mixer**, **RMX & Beat GPU Stage FX Rack**, **Standalone Set Cue Player**, and **60fps WebGL2 4-Corner Projection Surface Mapper** built for **Apple Silicon (Mac mini M2)**.
 
 Designed for live performers who pre-bake animations into `.mp4` (with optional `.json` timeline sidecars) and want zero-thought, phrase-locked stage projection—plus tactile live emphasis FX and a full Traktor-style 2-deck video mixer when performing without CDJs.
