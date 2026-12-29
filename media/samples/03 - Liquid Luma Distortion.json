@@ -1,0 +1,26 @@
+{
+  "title": "Liquid Luma Distortion",
+  "matchTitle": "Liquid Luma Distortion",
+  "bpm": 128,
+  "bars": 8,
+  "durationSec": 15,
+  "mode": "timeline",
+  "djsDefault": false,
+  "key": "2B",
+  "offsetMs": 0,
+  "rekordboxId": 1003,
+  "optimized": true,
+  "accentColor": "#10b981",
+  "phrases": [
+    {
+      "bar": 1,
+      "label": "Wave Phase",
+      "color": "#10b981"
+    },
+    {
+      "bar": 5,
+      "label": "Peak Modulation",
+      "color": "#f97316"
+    }
+  ]
+}

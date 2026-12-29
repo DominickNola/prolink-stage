@@ -1,0 +1,82 @@
+# PROLINK STAGE `// V1`
+
+Lightweight **Pioneer CDJ-3000 & DJS-1000 Pro DJ Link 2-Deck Video Mixer**, **Standalone Set Cue Player**, and **60fps WebGL2 4-Corner Projection Surface Mapper** built for **Apple Silicon (Mac mini M2)**.
+
+Designed for live performers who pre-bake animations into `.mp4` (with optional `.json` timeline sidecars) and want zero-thought, phrase-locked stage projection—plus a full Traktor-style 2-deck video mixer and setlist cue player when performing without CDJs.
+
+---
+
+## Features
+
+- **Direct Pro DJ Link Sync (Zero Extra Hardware):** Listens natively on UDP ports `50000`, `50001`, and `50002` (with built-in Virtual CDJ announcer) through your booth router. Tracks **2x CDJ-3000** + **1x DJS-1000** BPM, pitch %, `BAR : BEAT`, play/cue/loop state, and **Master** deck handoffs.
+- **Hands-Off Phrase Mixing (`AUTO-FOLLOW MASTER`):** Deck A mirrors CDJ-3000 #1; Deck B mirrors CDJ-3000 #2. When Master switches at your phrase boundary, the center video crossfader automatically fires an **Instant Cut** or **1 / 4 / 8-Beat Optical Crossfade** (with `MIX`, `ADD`, or `LUMA` blend modes + `DJS-1000 Loop Overlay`).
+- **PLL Micro-Pitch Video Lock:** Smoothly slews HTML5 / Apple VideoToolbox playback rate within `±6%` to hold `< 8 ms` sync without frame-dropping seeks, snapping instantaneously only on Hot Cues, loops, or track loads.
+- **Standalone 2-Deck Mixer & Set Cue Crate (No-CDJ Mode):**
+  - Every cue row features **`LOAD A`**, **`LOAD B`**, and an immediate **`PLAY NOW`** trigger.
+  - **`GO NEXT [SPACE]`** advances your planned setlist with selectable **`NEXT BAR`**, **`1 BEAT`**, or **`INSTANT`** quantization, plus per-cue **`AUTO-ADV`** vs. **`LOOP HOLD`** modes and a Standalone Audio toggle.
+  - **Fail-Safe Hold ("Never Go Black"):** Automatically loops the live visual if an Ethernet cable disconnects mid-set.
+- **Single-Pass WebGL2 4-Corner Projection Surface Mapper:** Exact `3x3` projective homography shader (zero diagonal crease, zero light spill outside your mapped quad), soundcheck alignment grid, and saveable **Venue Presets**.
+- **Dual-Screen Mac mini + iPad Router Remote:** Run the Control HUD on your booth monitor (or wirelessly on an iPad at `http://<mac-mini-ip>:3030`) while `/projector` outputs borderless 60fps fullscreen video to your HDMI projector.
+
+---
+
+## Quick Start (Mac mini M2)
+
+```bash
+git clone https://github.com/DominickNola/prolink-stage.git
+cd prolink-stage
+npm install
+
+# Optional: install FFmpeg for 1-click MP4 live keyframe optimization
+brew install ffmpeg
+
+# Launch Engine + HUD + Projector Window on macOS:
+npm run stage:mac
+```
+
+Or start the server directly:
+
+```bash
+npm start
+```
+
+- **Control HUD (Mac or iPad over Router):** `http://localhost:3030` (or `http://<mac-mini-lan-ip>:3030`)
+- **Fullscreen HDMI Projector Output:** `http://localhost:3030/projector` (press `F` for borderless fullscreen; cursor auto-hides)
+
+---
+
+## Pre-Production `.mp4` Bounce & `.json` Sidecar Spec
+
+Drop your rendered `.mp4` files (and optional `.json` sidecars from your JSON timeline generator) into `./media`—or point **Prolink Stage** at any folder on your Mac mini SSD via **MEDIA FOLDERS** in the top bar.
+
+### Best-Practice Bounce Settings
+1. **Timeline Start (`00:00.000`):** Align your animation start to `00:00.000` of the exact audio file imported into Rekordbox for `1:1` millisecond CDJ-3000 lock. For DJS-1000 loops, bounce seamless `4`, `8`, or `16`-bar loops starting on `Bar 1 : Beat 1`.
+2. **Codec & FPS:** `.mp4` (`H.264` or `HEVC`), `60 fps`, **Video Only (no audio stream)**.
+3. **Keyframes (GOP):** Keyframe every `15`–`30` frames (`0.25s–0.5s`) for `< 10 ms` Hot Cue jumps—or click **`OPT`** next to any unoptimized clip in the Set Cue Crate to re-index it automatically via FFmpeg.
+
+### Optional Sidecar `<TrackName>.json` Schema
+```json
+{
+  "title": "Cybernetic Echoes (VJ Cut)",
+  "matchTitle": "Cybernetic Echoes",
+  "bpm": 128,
+  "bars": 64,
+  "mode": "timeline",
+  "offsetMs": 0,
+  "rekordboxId": 1001,
+  "phrases": [
+    { "bar": 1, "label": "Intro", "color": "#f97316" },
+    { "bar": 17, "label": "Buildup", "color": "#f59e0b" },
+    { "bar": 33, "label": "Main Drop", "color": "#ef4444" }
+  ]
+}
+```
+*(Tip: Load a track on CDJ-3000 #1 or #2 and click **`LINK ID`** on Deck A/B once—Prolink Stage writes that track's Rekordbox ID directly into its `.json` sidecar so it auto-loads instantly at every future gig.)*
+
+---
+
+## Testing
+
+```bash
+npm test
+```

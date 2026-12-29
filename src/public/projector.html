@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PROLINK STAGE // PROJECTOR HDMI OUTPUT</title>
+    <meta
+      name="description"
+      content="Zero-chrome 60fps WebGL2 4-Corner Projection Mapped Stage Output Window for Prolink Stage."
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        cursor: none;
+      }
+      body.cursor-visible {
+        cursor: default;
+      }
+      #projector-canvas {
+        width: 100vw;
+        height: 100vh;
+        display: block;
+      }
+      .projector-hud-hint {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(12, 14, 18, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #d1d5db;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        opacity: 1;
+        transition: opacity 350ms ease;
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      .projector-hud-hint.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="projector-canvas" width="1920" height="1080"></canvas>
+    <video id="proj-video-a" playsinline muted preload="auto" hidden></video>
+    <video id="proj-video-b" playsinline muted preload="auto" hidden></video>
+    <video id="proj-video-djs" playsinline muted loop preload="auto" hidden></video>
+    <button id="btn-projector-fullscreen" class="projector-hud-hint" type="button">
+      CLICK OR PRESS [F] FOR FULLSCREEN PROJECTOR
+    </button>
+    <script type="module" src="/js/projector-app.js"></script>
+  </body>
+</html>

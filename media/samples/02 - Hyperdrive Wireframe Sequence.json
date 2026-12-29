@@ -1,0 +1,26 @@
+{
+  "title": "Hyperdrive Wireframe Sequence",
+  "matchTitle": "Hyperdrive Wireframe Sequence",
+  "bpm": 128,
+  "bars": 8,
+  "durationSec": 15,
+  "mode": "timeline",
+  "djsDefault": false,
+  "key": "7B",
+  "offsetMs": 0,
+  "rekordboxId": 1002,
+  "optimized": true,
+  "accentColor": "#06b6d4",
+  "phrases": [
+    {
+      "bar": 1,
+      "label": "Vector Lock",
+      "color": "#06b6d4"
+    },
+    {
+      "bar": 5,
+      "label": "Warp Tunnel",
+      "color": "#22d3ee"
+    }
+  ]
+}
