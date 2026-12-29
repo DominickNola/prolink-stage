@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PROLINK STAGE // V1.1 — Pioneer Pro DJ Link Video Mixer &amp; Surface Mapper</title>
+    <meta
+      name="description"
+      content="Lightweight Pioneer CDJ-3000 &amp; DJS-1000 Pro DJ Link 2-Deck Video Mixer, RMX Stage FX Rack, Standalone Set Cue Player, and 4-Corner WebGL2 Projection Surface Mapper."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230e1015'/%3E%3Cpolygon points='11,8 25,16 11,24' fill='%23f97316'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles/stage.css" />
+  </head>
+  <body>
+    <!-- TOP SYSTEM & PRO DJ LINK BAR -->
+    <header class="top-bar" id="top-header">
+      <div class="brand-group">
+        <h1 class="brand-title">PROLINK STAGE <span class="brand-slash">// V1.1</span></h1>
+        <div class="mode-switch" role="tablist" aria-label="Operating Mode">
+          <button id="btn-mode-prolink" class="mode-btn active-prolink" type="button">
+            PRO DJ LINK SYNC
+          </button>
+          <button id="btn-mode-standalone" class="mode-btn" type="button">
+            STANDALONE
+          </button>
+        </div>
+      </div>
+
+      <div class="hardware-pills" id="hardware-pills">
+        <div class="hw-pill cdj" id="pill-cdj-1">
+          <span class="dot"></span>
+          <span class="pill-text">CDJ-3000 #1</span>
+        </div>
+        <div class="hw-pill cdj" id="pill-cdj-2">
+          <span class="dot"></span>
+          <span class="pill-text">CDJ-3000 #2</span>
+        </div>
+        <div class="hw-pill djs" id="pill-djs-3">
+          <span class="dot"></span>
+          <span class="pill-text">DJS-1000</span>
+        </div>
+      </div>
+
+      <div class="telemetry-cluster">
+        <div class="telemetry-item">
+          <span class="telemetry-label">PROJECTOR OFFSET</span>
+          <div class="offset-control">
+            <input
+              id="slider-projector-offset"
+              type="range"
+              min="-150"
+              max="150"
+              step="1"
+              value="25"
+              aria-label="Projector Latency Offset Milliseconds"
+            />
+            <span class="telemetry-val amber" id="label-projector-offset">+25ms</span>
+          </div>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">SYNC STATUS</span>
+          <span class="telemetry-val emerald" id="label-sync-status">LOCKED</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">MASTER CLOCK</span>
+          <span class="telemetry-val" id="label-master-clock">128.00 BPM</span>
+        </div>
+        <button id="btn-open-projector" class="projector-launch-btn" type="button">
+          OPEN PROJECTOR OUTPUT
+        </button>
+      </div>
+    </header>
+
+    <!-- REHEARSAL BOOTH SIMULATOR & MEDIA FOLDER BAR -->
+    <section class="booth-sim-bar" aria-label="Booth Simulator and Media Tools">
+      <div class="sim-controls-group">
+        <span class="sim-tag" id="sim-status-badge">BOOTH SIMULATOR</span>
+        <button id="btn-toggle-sim" class="mini-btn active-toggle" type="button">
+          SIM: ON
+        </button>
+        <button id="btn-sim-phrase-handoff" class="mini-btn highlight" type="button">
+          SIMULATE PHRASE MASTER HANDOFF
+        </button>
+        <button id="btn-sim-master-1" class="mini-btn" type="button">CDJ #1 MASTER</button>
+        <button id="btn-sim-master-2" class="mini-btn" type="button">CDJ #2 MASTER</button>
+        <button id="btn-sim-master-3" class="mini-btn" type="button">DJS-1000 MASTER</button>
+      </div>
+
+      <div class="sim-controls-group">
+        <button id="btn-standalone-audio" class="mini-btn" type="button">
+          STANDALONE AUDIO: MUTED
+        </button>
+        <button id="btn-fallback-safe" class="mini-btn active-toggle" type="button">
+          FAIL-SAFE LOOP: ON
+        </button>
+        <button id="btn-media-folder" class="mini-btn" type="button">
+          MEDIA FOLDERS
+        </button>
+        <button id="btn-rescan-media" class="mini-btn" type="button">
+          RESCAN SSD
+        </button>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="stage-workspace">
+      <!-- UPPER 3-COLUMN BRIDGE: DECK A | PROJECTOR MAPPER & MIXER | DECK B -->
+      <section class="decks-bridge" aria-label="Video Decks and Master Projector Mixer">
+        <!-- DECK A -->
+        <article class="panel-card is-master-deck" id="deck-card-a">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title">DECK A // <span id="deck-a-source-label">CDJ-3000 #1</span></h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="btn-link-cdj-a" class="mini-btn" type="button" title="Bind loaded clip to active CDJ-3000 #1 Rekordbox Track ID">
+                LINK ID
+              </button>
+              <span class="role-badge master" id="deck-a-badge">MASTER</span>
+            </div>
+          </div>
+
+          <div class="deck-monitor-row">
+            <div class="video-viewport">
+              <video id="video-deck-a" playsinline muted preload="auto"></video>
+              <div class="viewport-track-overlay">
+                <span class="track-chip" id="deck-a-track-title">Loading clip...</span>
+                <span class="drift-chip" id="deck-a-drift">0ms</span>
+              </div>
+              <div class="viewport-timecode" id="deck-a-timecode">00:00.0</div>
+            </div>
+
+            <div class="deck-metrics">
+              <div class="bar-beat-box">
+                <div class="metric-micro-headers">
+                  <span>BAR</span>
+                  <span>BEAT</span>
+                </div>
+                <div class="bar-beat-digits" id="deck-a-barbeat">001 : 1</div>
+              </div>
+
+              <div class="bpm-pitch-list">
+                <span class="bpm-primary" id="deck-a-bpm">128.0 BPM</span>
+                <span class="bpm-sub" id="deck-a-pitch">PITCH: +0.0%</span>
+                <span class="bpm-sub" id="deck-a-remain">REMAIN: 00:15.0</span>
+              </div>
+
+              <div class="beat-leds" id="deck-a-leds">
+                <span class="beat-led active downbeat"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="phrase-strip" id="phrase-strip-a" title="Click to scrub Bar &amp; Beat">
+            <canvas id="canvas-phrase-a" width="460" height="30"></canvas>
+          </div>
+
+          <div class="deck-transport-row">
+            <div class="cdj-round-btns">
+              <button id="btn-deck-a-cue" class="cdj-cue-btn" type="button">CUE</button>
+              <button id="btn-deck-a-play" class="cdj-play-btn is-playing" type="button" aria-label="Play or Pause Deck A">
+                &#9654;&#10074;&#10074;
+              </button>
+            </div>
+
+            <div class="deck-pads-col">
+              <div class="loop-btns-row">
+                <button id="btn-deck-a-loop4" class="loop-btn" type="button">4-BAR LOOP</button>
+                <button id="btn-deck-a-master" class="loop-btn" type="button">SET MASTER</button>
+                <input
+                  id="slider-deck-a-pitch"
+                  type="range"
+                  min="-8"
+                  max="8"
+                  step="0.1"
+                  value="0"
+                  style="width:68px;accent-color:#f97316;"
+                  title="Deck A Pitch (-8% to +8%)"
+                />
+              </div>
+              <div class="hotcue-row" id="hotcues-deck-a">
+                <button class="hotcue-btn" data-deck="A" data-cue="1" type="button">1</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="2" type="button">2</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="3" type="button">3</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="4" type="button">4</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="5" type="button">5</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="6" type="button">6</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="7" type="button">7</button>
+                <button class="hotcue-btn" data-deck="A" data-cue="8" type="button">8</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CENTER: MASTER PROJECTOR MAPPER & VIDEO MIXER -->
+        <article class="panel-card mixer-center-card">
+          <div class="panel-header">
+            <h2 class="panel-title">PROJECTOR &amp; MIXER</h2>
+            <div class="preset-toolbar">
+              <select id="select-venue-preset" class="preset-select" aria-label="Venue Projection Preset"></select>
+              <button id="btn-toggle-grid" class="mini-btn" type="button" title="Toggle Soundcheck Calibration Grid">
+                GRID
+              </button>
+              <button id="btn-reset-corners" class="mini-btn" type="button" title="Reset 4 Corners to Fullscreen">
+                RESET
+              </button>
+            </div>
+          </div>
+
+          <div class="mapper-stage-wrap" id="mapper-stage-wrap">
+            <canvas id="canvas-master-preview" width="960" height="540"></canvas>
+            <svg class="mapper-svg-overlay" id="mapper-wireframe-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polygon
+                id="mapper-quad-poly"
+                points="0,0 100,0 100,100 0,100"
+                fill="none"
+                stroke="rgba(6, 182, 212, 0.75)"
+                stroke-width="0.6"
+              />
+              <line id="mapper-diag-1" x1="0" y1="0" x2="100" y2="100" stroke="rgba(255,255,255,0.18)" stroke-width="0.35" />
+              <line id="mapper-diag-2" x1="100" y1="0" x2="0" y2="100" stroke="rgba(255,255,255,0.18)" stroke-width="0.35" />
+            </svg>
+            <div class="corner-pin-handle" id="pin-handle-0" data-corner="0">P1</div>
+            <div class="corner-pin-handle" id="pin-handle-1" data-corner="1">P2</div>
+            <div class="corner-pin-handle" id="pin-handle-2" data-corner="2">P3</div>
+            <div class="corner-pin-handle" id="pin-handle-3" data-corner="3">P4</div>
+          </div>
+
+          <div class="mixer-controls-row">
+            <button id="btn-auto-master" class="auto-master-btn on" type="button">
+              AUTO-FOLLOW MASTER: ON
+            </button>
+
+            <div class="segmented-pills" id="transition-selector" role="group" aria-label="Transition Speed">
+              <button class="seg-btn" data-trans="cut" type="button">CUT</button>
+              <button class="seg-btn" data-trans="xfade-1" type="button">1-BEAT</button>
+              <button class="seg-btn active" data-trans="xfade-4" type="button">4-BEAT XFADE</button>
+              <button class="seg-btn" data-trans="xfade-8" type="button">8-BEAT</button>
+            </div>
+
+            <div class="segmented-pills" id="blend-selector" role="group" aria-label="Video Blend Mode">
+              <button class="seg-btn active" data-blend="mix" type="button">MIX</button>
+              <button class="seg-btn" data-blend="add" type="button">ADD</button>
+              <button class="seg-btn" data-blend="luma" type="button">LUMA</button>
+            </div>
+          </div>
+
+          <div class="crossfader-bar">
+            <button id="btn-djs-overlay" class="djs-overlay-pad" type="button">
+              DJS-1000<br />LOOP OVERLAY
+            </button>
+
+            <div class="xfader-track-wrap">
+              <span class="xfader-end-label">DECK A</span>
+              <input
+                id="slider-crossfader"
+                class="xfader-slider"
+                type="range"
+                min="0"
+                max="1"
+                step="0.005"
+                value="0"
+                aria-label="Deck A to Deck B Video Crossfader"
+              />
+              <span class="xfader-end-label">DECK B</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- DECK B -->
+        <article class="panel-card" id="deck-card-b">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title">DECK B // <span id="deck-b-source-label">CDJ-3000 #2</span></h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="btn-link-cdj-b" class="mini-btn" type="button" title="Bind loaded clip to active CDJ-3000 #2 Rekordbox Track ID">
+                LINK ID
+              </button>
+              <span class="role-badge cued" id="deck-b-badge">CUED</span>
+            </div>
+          </div>
+
+          <div class="deck-monitor-row">
+            <div class="video-viewport">
+              <video id="video-deck-b" playsinline muted preload="auto"></video>
+              <div class="viewport-track-overlay">
+                <span class="track-chip" id="deck-b-track-title">Loading clip...</span>
+                <span class="drift-chip" id="deck-b-drift">0ms</span>
+              </div>
+              <div class="viewport-timecode" id="deck-b-timecode">00:00.0</div>
+            </div>
+
+            <div class="deck-metrics">
+              <div class="bar-beat-box">
+                <div class="metric-micro-headers">
+                  <span>BAR</span>
+                  <span>BEAT</span>
+                </div>
+                <div class="bar-beat-digits" id="deck-b-barbeat">001 : 1</div>
+              </div>
+
+              <div class="bpm-pitch-list">
+                <span class="bpm-primary" id="deck-b-bpm">128.0 BPM</span>
+                <span class="bpm-sub" id="deck-b-pitch">PITCH: +0.0%</span>
+                <span class="bpm-sub" id="deck-b-remain">REMAIN: 00:15.0</span>
+              </div>
+
+              <div class="beat-leds" id="deck-b-leds">
+                <span class="beat-led active downbeat"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+                <span class="beat-led"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="phrase-strip" id="phrase-strip-b" title="Click to scrub Bar &amp; Beat">
+            <canvas id="canvas-phrase-b" width="460" height="30"></canvas>
+          </div>
+
+          <div class="deck-transport-row">
+            <div class="cdj-round-btns">
+              <button id="btn-deck-b-cue" class="cdj-cue-btn" type="button">CUE</button>
+              <button id="btn-deck-b-play" class="cdj-play-btn" type="button" aria-label="Play or Pause Deck B">
+                &#9654;&#10074;&#10074;
+              </button>
+            </div>
+
+            <div class="deck-pads-col">
+              <div class="loop-btns-row">
+                <button id="btn-deck-b-loop4" class="loop-btn" type="button">4-BAR LOOP</button>
+                <button id="btn-deck-b-master" class="loop-btn" type="button">SET MASTER</button>
+                <input
+                  id="slider-deck-b-pitch"
+                  type="range"
+                  min="-8"
+                  max="8"
+                  step="0.1"
+                  value="0"
+                  style="width:68px;accent-color:#06b6d4;"
+                  title="Deck B Pitch (-8% to +8%)"
+                />
+              </div>
+              <div class="hotcue-row" id="hotcues-deck-b">
+                <button class="hotcue-btn" data-deck="B" data-cue="1" type="button">1</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="2" type="button">2</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="3" type="button">3</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="4" type="button">4</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="5" type="button">5</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="6" type="button">6</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="7" type="button">7</button>
+                <button class="hotcue-btn" data-deck="B" data-cue="8" type="button">8</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- HIDDEN DJS-1000 OVERLAY VIDEO ELEMENT FOR GPU COMPOSITOR -->
+      <video id="video-djs-overlay" playsinline muted loop preload="auto" hidden></video>
+
+      <!-- MIDDLE HORIZONTAL STRIP: STAGE FX RACK // RMX & BEAT FX -->
+      <section class="fx-rack-panel" id="fx-rack-panel" aria-label="Stage FX Rack">
+        <div class="fx-rack-header">
+          <div class="fx-rack-title-group">
+            <h2 class="panel-title">
+              STAGE FX RACK <span class="fx-slash">// RMX &amp; BEAT FX</span>
+            </h2>
+            <span class="fx-status-pill" id="fx-active-readout">BYPASS · CLEAN</span>
+          </div>
+          <div class="fx-rack-toolbar">
+            <button
+              id="btn-json-autofx"
+              class="mini-btn active-toggle"
+              type="button"
+              title="Automatically fire fxCues embedded in pre-production JSON sidecar files"
+            >
+              JSON AUTO-FX: ON
+            </button>
+            <button
+              id="btn-toggle-fx-rack"
+              class="mini-btn"
+              type="button"
+              aria-expanded="true"
+            >
+              HIDE FX RACK
+            </button>
+          </div>
+        </div>
+
+        <div class="fx-rack-body" id="fx-rack-body">
+          <!-- ZONE 1: BUILD-UP FX + MACRO DRY/WET -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">BUILD-UP FX</div>
+            <div class="fx-build-layout">
+              <div class="fx-pad-grid">
+                <button class="fx-pad build-amber" id="fx-pad-1" data-fx-bit="1" data-fx-name="NEON EDGE" type="button">
+                  NEON EDGE
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-2" data-fx-bit="2" data-fx-name="LIGHTBEAM" type="button">
+                  LIGHTBEAM
+                </button>
+                <button class="fx-pad build-amber" id="fx-pad-4" data-fx-bit="4" data-fx-name="STROBE ROLL" type="button">
+                  STROBE ROLL
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-8" data-fx-bit="8" data-fx-name="TUNNEL ZOOM" type="button">
+                  TUNNEL ZOOM
+                </button>
+              </div>
+
+              <div class="fx-knobs-cluster">
+                <div class="macro-knob-wrap">
+                  <span class="macro-pct" id="label-fx-macro">72%</span>
+                  <div
+                    class="rotary-knob large"
+                    id="knob-fx-macro"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Macro Dry Wet Intensity"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="72"
+                    title="Drag up/down to sweep Macro Dry/Wet (double-click to reset)"
+                  >
+                    <div class="knob-cap">
+                      <span class="knob-needle" id="needle-fx-macro"></span>
+                    </div>
+                  </div>
+                  <span class="knob-caption">MACRO DRY/WET</span>
+                </div>
+
+                <div class="sub-knobs-col">
+                  <div class="mini-knob-wrap">
+                    <div
+                      class="rotary-knob small"
+                      id="knob-fx-sub"
+                      role="slider"
+                      tabindex="0"
+                      aria-label="FX Sub Parameter"
+                      title="Drag up/down to adjust FX Color / Slice Density"
+                    >
+                      <div class="knob-cap">
+                        <span class="knob-needle cyan" id="needle-fx-sub"></span>
+                      </div>
+                    </div>
+                    <span class="knob-caption">SUB-PARAM</span>
+                  </div>
+                  <div class="mini-knob-wrap">
+                    <div
+                      class="rotary-knob small"
+                      id="knob-fx-res"
+                      role="slider"
+                      tabindex="0"
+                      aria-label="FX Resonance"
+                      title="Drag up/down to adjust Edge / Feedback Resonance"
+                    >
+                      <div class="knob-cap">
+                        <span class="knob-needle cyan" id="needle-fx-res"></span>
+                      </div>
+                    </div>
+                    <span class="knob-caption">RESONANCE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZONE 2: TOUCH X-Y & HANDS-FREE AUTO-RISER -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">TOUCH X-Y &amp; AUTO-RISER</div>
+            <div class="fx-xy-riser-layout">
+              <div class="xy-pad-block">
+                <div class="xy-pad-row">
+                  <div class="xy-pad-surface" id="fx-xy-pad" title="Drag X for Intensity, Y for Beat Rate (1/1 to 1/16)">
+                    <div class="xy-crosshair-h" id="fx-xy-line-h"></div>
+                    <div class="xy-crosshair-v" id="fx-xy-line-v"></div>
+                    <div class="xy-reticle" id="fx-xy-reticle"></div>
+                  </div>
+                  <div class="xy-rate-scale" id="fx-rate-pills">
+                    <button class="rate-pill" data-div="4" type="button">1/1</button>
+                    <button class="rate-pill" data-div="2" type="button">1/2</button>
+                    <button class="rate-pill active" data-div="1" type="button">1/4</button>
+                    <button class="rate-pill" data-div="0.5" type="button">1/8</button>
+                    <button class="rate-pill" data-div="0.25" type="button">1/16</button>
+                  </div>
+                </div>
+                <div class="xy-axis-caption">&larr; INTENSITY &rarr;</div>
+              </div>
+
+              <div class="auto-riser-col">
+                <span class="knob-caption">HANDS-FREE</span>
+                <button id="btn-riser-4bar" class="riser-btn" type="button">
+                  4-BAR AUTO BUILD
+                </button>
+                <div class="riser-led-bar" id="fx-riser-leds" aria-label="Auto Build Progress">
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                  <span class="r-led"></span><span class="r-led"></span><span class="r-led"></span><span class="r-led"></span>
+                </div>
+                <button id="btn-riser-8bar" class="riser-btn" type="button">
+                  8-BAR AUTO BUILD
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZONE 3: IMPACT FX & RMX RELEASE / DROP LEVER -->
+          <div class="fx-zone">
+            <div class="fx-zone-label">IMPACT FX &amp; RELEASE</div>
+            <div class="fx-impact-layout">
+              <div class="fx-pad-grid">
+                <button class="fx-pad impact-red" id="fx-pad-16" data-fx-bit="16" data-fx-name="RGB PRISM" type="button">
+                  RGB PRISM
+                </button>
+                <button class="fx-pad build-cyan" id="fx-pad-32" data-fx-bit="32" data-fx-name="SLICE GLITCH" type="button">
+                  SLICE GLITCH
+                </button>
+                <button class="fx-pad impact-red" id="fx-pad-64" data-fx-bit="64" data-fx-name="KALEIDO" type="button">
+                  KALEIDO
+                </button>
+                <button class="fx-pad build-amber" id="fx-pad-128" data-fx-bit="128" data-fx-name="LED MATRIX" type="button">
+                  LED MATRIX
+                </button>
+              </div>
+
+              <div class="release-lever-col">
+                <button id="btn-fx-latch" class="latch-mode-btn" type="button" title="HOLD = Piano momentary pads | LATCH = Toggle pads on/off">
+                  MODE: LATCH
+                </button>
+                <button id="btn-fx-release" class="rmx-release-paddle" type="button" title="Fire optical drop snap and kill all active FX [Key: R]">
+                  <span class="paddle-bar"></span>
+                  <span class="paddle-label">RELEASE / DROP</span>
+                  <span class="paddle-sub">[KILL FX · R]</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOWER PANEL: SET CUE LIST // STANDALONE & CRATE -->
+      <section class="crate-panel" aria-label="Set Cue List and Video Crate">
+        <div class="crate-header">
+          <div class="crate-title-group">
+            <h2 class="panel-title">SET CUE LIST // STANDALONE &amp; CRATE</h2>
+            <span class="crate-count" id="label-crate-count">(0 TRACKS)</span>
+            <div class="segmented-pills" id="quantize-selector" title="GO NEXT Quantize Snap">
+              <button class="seg-btn" data-quant="instant" type="button">QUANT: OFF</button>
+              <button class="seg-btn" data-quant="beat" type="button">1 BEAT</button>
+              <button class="seg-btn active" data-quant="bar" type="button">NEXT BAR</button>
+            </div>
+          </div>
+
+          <div class="crate-actions-group">
+            <input
+              id="input-crate-search"
+              class="crate-search"
+              type="search"
+              placeholder="Search crate..."
+              aria-label="Search video crate"
+            />
+            <input id="input-local-mp4" type="file" accept="video/*" multiple hidden />
+            <button
+              id="btn-load-local-mp4"
+              class="mini-btn highlight"
+              type="button"
+              title="Load local MP4/MOV video files directly into the browser session"
+            >
+              + LOAD LOCAL MP4
+            </button>
+            <button id="btn-save-preset-venue" class="mini-btn" type="button">
+              SAVE VENUE PRESET
+            </button>
+            <button id="btn-go-next" class="go-next-btn" type="button">
+              GO NEXT [SPACE]
+            </button>
+          </div>
+        </div>
+
+        <div class="crate-table-scroll">
+          <table class="crate-table">
+            <thead>
+              <tr>
+                <th>CUE</th>
+                <th>VISUAL / SIDECAR</th>
+                <th>TEMPO</th>
+                <th>LENGTH</th>
+                <th>FOLLOW</th>
+                <th>REKORDBOX ID</th>
+                <th>STATUS</th>
+                <th style="text-align:right;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="crate-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER DIAGNOSTICS -->
+    <footer class="footer-bar">
+      <div class="footer-left">
+        <span>PROJECTOR OUTPUT: <span class="ok-tag" id="footer-projector-url">./projector.html (60Hz WebGL2 Homography)</span></span>
+        <span>REMOTE HUD (ROUTER / iPAD): <span class="ok-tag" id="footer-lan-url">http://localhost:3030</span></span>
+      </div>
+      <div class="footer-right">
+        <span id="footer-prolink-ports">PRO DJ LINK UDP: 50000, 50001, 50002</span>
+        <span id="footer-fps">RENDER: 60 FPS</span>
+      </div>
+    </footer>
+
+    <!-- MEDIA FOLDER MODAL -->
+    <div class="modal-backdrop" id="modal-folders" hidden>
+      <div class="modal-card" role="dialog" aria-labelledby="modal-folders-title">
+        <h3 id="modal-folders-title">Local SSD Media Folders</h3>
+        <div class="modal-field">
+          <label for="input-media-dirs">
+            Comma-separated local folder paths containing your bounced <code>.mp4</code> &amp; sidecar <code>.json</code> files:
+          </label>
+          <input id="input-media-dirs" type="text" value="./media" />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-cancel-folders" class="mini-btn" type="button">CANCEL</button>
+          <button id="btn-save-folders" class="play-now-btn" type="button">SAVE &amp; SCAN SSD</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/hud-app.js"></script>
+  </body>
+</html>

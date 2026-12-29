@@ -113,7 +113,16 @@ function connectWs() {
   };
   ws.onclose = () => setTimeout(connectWs, 1200);
 }
-connectWs();
+if (!location.hostname.endsWith('github.io') && location.protocol !== 'file:') {
+  connectWs();
+} else {
+  fetch('./static-manifest.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => {
+      if (m?.clips) prewarmClips(m.clips);
+    })
+    .catch(() => {});
+}
 
 // Fullscreen & auto-hiding cursor UX for live stage projection
 let hideTimer = null;

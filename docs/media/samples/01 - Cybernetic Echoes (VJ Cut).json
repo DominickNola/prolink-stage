@@ -1,0 +1,36 @@
+{
+  "title": "Cybernetic Echoes (VJ Cut)",
+  "matchTitle": "Cybernetic Echoes (VJ Cut)",
+  "bpm": 128,
+  "bars": 8,
+  "durationSec": 15,
+  "mode": "timeline",
+  "djsDefault": false,
+  "key": "4A",
+  "offsetMs": 0,
+  "rekordboxId": 1001,
+  "optimized": true,
+  "accentColor": "#f97316",
+  "phrases": [
+    {
+      "bar": 1,
+      "label": "Intro Pulse",
+      "color": "#f97316"
+    },
+    {
+      "bar": 3,
+      "label": "Build Grid",
+      "color": "#f59e0b"
+    },
+    {
+      "bar": 5,
+      "label": "Main Drop",
+      "color": "#ef4444"
+    },
+    {
+      "bar": 7,
+      "label": "Outro Cut",
+      "color": "#06b6d4"
+    }
+  ]
+}

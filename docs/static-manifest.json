@@ -1,0 +1,138 @@
+{
+  "version": "1.1.0",
+  "clips": [
+    {
+      "id": "81222948c9dd",
+      "fileName": "01 - Cybernetic Echoes (VJ Cut).mp4",
+      "hasSidecar": true,
+      "sizeBytes": 1224744,
+      "streamUrl": "./media/samples/01%20-%20Cybernetic%20Echoes%20(VJ%20Cut).mp4",
+      "title": "Cybernetic Echoes (VJ Cut)",
+      "matchTitle": "Cybernetic Echoes (VJ Cut)",
+      "bpm": 128,
+      "bars": 8,
+      "durationSec": 15,
+      "mode": "timeline",
+      "key": "4A",
+      "offsetMs": 0,
+      "rekordboxId": 1001,
+      "djsDefault": false,
+      "optimized": true,
+      "accentColor": "#f97316",
+      "phrases": [
+        {
+          "bar": 1,
+          "label": "Intro Pulse",
+          "color": "#f97316"
+        },
+        {
+          "bar": 3,
+          "label": "Build Grid",
+          "color": "#f59e0b"
+        },
+        {
+          "bar": 5,
+          "label": "Main Drop",
+          "color": "#ef4444"
+        },
+        {
+          "bar": 7,
+          "label": "Outro Cut",
+          "color": "#06b6d4"
+        }
+      ],
+      "fxCues": []
+    },
+    {
+      "id": "4f9a03656f03",
+      "fileName": "02 - Hyperdrive Wireframe Sequence.mp4",
+      "hasSidecar": true,
+      "sizeBytes": 1525379,
+      "streamUrl": "./media/samples/02%20-%20Hyperdrive%20Wireframe%20Sequence.mp4",
+      "title": "Hyperdrive Wireframe Sequence",
+      "matchTitle": "Hyperdrive Wireframe Sequence",
+      "bpm": 128,
+      "bars": 8,
+      "durationSec": 15,
+      "mode": "timeline",
+      "key": "7B",
+      "offsetMs": 0,
+      "rekordboxId": 1002,
+      "djsDefault": false,
+      "optimized": true,
+      "accentColor": "#06b6d4",
+      "phrases": [
+        {
+          "bar": 1,
+          "label": "Vector Lock",
+          "color": "#06b6d4"
+        },
+        {
+          "bar": 5,
+          "label": "Warp Tunnel",
+          "color": "#22d3ee"
+        }
+      ],
+      "fxCues": []
+    },
+    {
+      "id": "7dffbba0582f",
+      "fileName": "03 - Liquid Luma Distortion.mp4",
+      "hasSidecar": true,
+      "sizeBytes": 1828639,
+      "streamUrl": "./media/samples/03%20-%20Liquid%20Luma%20Distortion.mp4",
+      "title": "Liquid Luma Distortion",
+      "matchTitle": "Liquid Luma Distortion",
+      "bpm": 128,
+      "bars": 8,
+      "durationSec": 15,
+      "mode": "timeline",
+      "key": "2B",
+      "offsetMs": 0,
+      "rekordboxId": 1003,
+      "djsDefault": false,
+      "optimized": true,
+      "accentColor": "#10b981",
+      "phrases": [
+        {
+          "bar": 1,
+          "label": "Wave Phase",
+          "color": "#10b981"
+        },
+        {
+          "bar": 5,
+          "label": "Peak Modulation",
+          "color": "#f97316"
+        }
+      ],
+      "fxCues": []
+    },
+    {
+      "id": "7ce364d4b2e1",
+      "fileName": "04 - DJS-1000 Strobe Matrix [128bpm 4bar loop].mp4",
+      "hasSidecar": true,
+      "sizeBytes": 496936,
+      "streamUrl": "./media/samples/04%20-%20DJS-1000%20Strobe%20Matrix%20%5B128bpm%204bar%20loop%5D.mp4",
+      "title": "DJS-1000 Strobe Matrix",
+      "matchTitle": "DJS-1000 Strobe Matrix",
+      "bpm": 128,
+      "bars": 4,
+      "durationSec": 7.5,
+      "mode": "loop",
+      "key": "4A",
+      "offsetMs": 0,
+      "rekordboxId": 3001,
+      "djsDefault": true,
+      "optimized": true,
+      "accentColor": "#eab308",
+      "phrases": [
+        {
+          "bar": 1,
+          "label": "4-Bar Pattern Loop",
+          "color": "#eab308"
+        }
+      ],
+      "fxCues": []
+    }
+  ]
+}

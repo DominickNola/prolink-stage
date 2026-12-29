@@ -1,0 +1,21 @@
+{
+  "title": "DJS-1000 Strobe Matrix",
+  "matchTitle": "DJS-1000 Strobe Matrix",
+  "bpm": 128,
+  "bars": 4,
+  "durationSec": 7.5,
+  "mode": "loop",
+  "djsDefault": true,
+  "key": "4A",
+  "offsetMs": 0,
+  "rekordboxId": 3001,
+  "optimized": true,
+  "accentColor": "#eab308",
+  "phrases": [
+    {
+      "bar": 1,
+      "label": "4-Bar Pattern Loop",
+      "color": "#eab308"
+    }
+  ]
+}

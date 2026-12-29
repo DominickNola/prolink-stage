@@ -8,6 +8,7 @@
     "start": "node src/server/index.js",
     "dev": "node --watch src/server/index.js",
     "samples": "node scripts/generate-samples.js",
+    "build:pages": "node scripts/build-pages.js",
     "stage:mac": "bash scripts/launch-mac-stage.sh",
     "desktop": "electron src/electron/main.js",
     "test": "node --test test/*.test.js"

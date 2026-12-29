@@ -1,6 +1,7 @@
 import { WebGLSurfaceMapper, DEFAULT_FX_RENDER_STATE } from './webgl-mapper.js';
 import { VideoDeckController, CrossfadeAnimator } from './sync-engine.js';
 import { StageFxController } from './fx-controller.js';
+import { StaticStageHost } from './static-host.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,6 +19,7 @@ const fxRack = new StageFxController();
 const localBus = 'BroadcastChannel' in window ? new BroadcastChannel('prolink-stage-bus') : null;
 
 let ws = null;
+let staticHost = null;
 let appState = null;
 let clips = [];
 let clipById = new Map();
@@ -63,6 +65,14 @@ function getActiveCorners() {
 }
 
 async function postJson(url, body = {}) {
+  if (staticHost) {
+    if (url.endsWith('/api/media/link')) {
+      staticHost.linkClipToTrack(body.clipId, body.rekordboxId);
+    } else if (url.endsWith('/api/state')) {
+      staticHost.receiveClientMessage({ type: 'statePatch', patch: body });
+    }
+    return { ok: true };
+  }
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -72,6 +82,10 @@ async function postJson(url, body = {}) {
 }
 
 function sendWs(payload) {
+  if (staticHost) {
+    staticHost.receiveClientMessage(payload);
+    return;
+  }
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(payload));
   }
@@ -792,7 +806,7 @@ function bindEvents() {
   });
 
   $('btn-open-projector').addEventListener('click', () => {
-    window.open('/projector', 'ProlinkStageProjector', 'width=1280,height=720');
+    window.open('./projector.html', 'ProlinkStageProjector', 'width=1280,height=720');
   });
 
   // Booth Simulator bar
@@ -989,6 +1003,58 @@ function bindEvents() {
     renderCrateTable();
   });
 
+  $('btn-load-local-mp4').addEventListener('click', () => {
+    $('input-local-mp4').click();
+  });
+
+  $('input-local-mp4').addEventListener('change', (e) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+    if (staticHost) {
+      staticHost.addLocalBrowserFiles(fileList);
+    } else {
+      for (const file of fileList) {
+        const blobUrl = URL.createObjectURL(file);
+        const cleanName = file.name.replace(/\.[^.]+$/, '');
+        const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const clip = {
+          id,
+          fileName: file.name,
+          title: cleanName,
+          matchTitle: cleanName,
+          streamUrl: blobUrl,
+          blobUrl,
+          sizeBytes: file.size,
+          hasSidecar: false,
+          bpm: 128,
+          bars: 16,
+          durationSec: 30,
+          mode: 'timeline',
+          key: '4A',
+          offsetMs: 0,
+          rekordboxId: null,
+          djsDefault: false,
+          optimized: true,
+          accentColor: '#06b6d4',
+          phrases: [{ bar: 1, label: cleanName, color: '#06b6d4' }],
+          fxCues: [],
+        };
+        blobCache.set(id, blobUrl);
+        clips.push(clip);
+        clipById.set(id, clip);
+        appState.setQueue.push({
+          cueId: `cue-${appState.setQueue.length + 1}`,
+          clipId: id,
+          behavior: 'auto',
+          inBar: 1,
+          outBar: 16,
+        });
+      }
+      renderCrateTable();
+    }
+    e.target.value = '';
+  });
+
   $('btn-go-next').addEventListener('click', triggerGoNext);
 
   window.addEventListener('keydown', (e) => {
@@ -1074,6 +1140,10 @@ const blobCache = new Map();
 
 function prewarmCrateClips(list) {
   for (const clip of list) {
+    if (clip.blobUrl) {
+      blobCache.set(clip.id, clip.blobUrl);
+      continue;
+    }
     if (blobCache.has(clip.id)) {
       clip.blobUrl = blobCache.get(clip.id);
       continue;
@@ -1101,51 +1171,102 @@ function setClips(nextClips) {
   renderCrateTable();
 }
 
-function connectWebSocket() {
+function handleServerMessage(msg) {
+  if (msg.type === 'bootstrap') {
+    appState = msg.state;
+    devices = msg.devices || [];
+    setClips(msg.clips || []);
+    renderControlsFromState();
+    updateHardwarePills();
+    if (msg.network?.lanUrls?.length) {
+      $('footer-lan-url').textContent =
+        msg.network.lanUrls[1] || msg.network.lanUrls[0];
+    }
+    if (msg.network?.isStaticPreview) {
+      $('footer-prolink-ports').textContent = 'GITHUB PAGES WEB PREVIEW (BOOTH SIMULATOR ACTIVE)';
+    } else if (msg.network?.boundPorts?.length) {
+      $('footer-prolink-ports').textContent = `PRO DJ LINK UDP: ${msg.network.boundPorts.join(', ')}`;
+    }
+  } else if (msg.type === 'state') {
+    const keepXf = xfaderAnim.active ? appState?.crossfader : undefined;
+    appState = msg.state;
+    if (keepXf !== undefined) appState.crossfader = keepXf;
+    if (msg.clips) setClips(msg.clips);
+    renderControlsFromState();
+    renderCrateTable();
+  } else if (msg.type === 'clips') {
+    if (msg.state) appState = msg.state;
+    setClips(msg.clips || []);
+    renderControlsFromState();
+  } else if (msg.type === 'devices') {
+    devices = msg.devices || [];
+    updateHardwarePills();
+  } else if (msg.type === 'masterChanged') {
+    lastMasterDeviceId = msg.deviceId;
+    handleMasterTransition(msg.deviceId);
+  }
+}
+
+function activateStaticHost() {
+  if (staticHost) return;
+  staticHost = new StaticStageHost({ onMessage: handleServerMessage });
+  staticHost.start();
+}
+
+function connectBackend() {
+  const isGithubPages =
+    location.hostname.endsWith('github.io') || location.protocol === 'file:';
+  if (isGithubPages) {
+    activateStaticHost();
+    return;
+  }
+
+  let bootstrappedFromNode = false;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+  const fallbackTimer = setTimeout(() => {
+    if (!bootstrappedFromNode && !appState) {
+      try {
+        ws.close();
+      } catch {
+        // Ignore
+      }
+      activateStaticHost();
+    }
+  }, 1400);
 
   ws.onmessage = (ev) => {
     try {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'bootstrap') {
-        appState = msg.state;
-        devices = msg.devices || [];
-        setClips(msg.clips || []);
-        renderControlsFromState();
-        updateHardwarePills();
-        if (msg.network?.lanUrls?.length) {
-          $('footer-lan-url').textContent =
-            msg.network.lanUrls[1] || msg.network.lanUrls[0];
-        }
-        if (msg.network?.boundPorts?.length) {
-          $('footer-prolink-ports').textContent = `PRO DJ LINK UDP: ${msg.network.boundPorts.join(', ')}`;
-        }
-      } else if (msg.type === 'state') {
-        appState = msg.state;
-        if (msg.clips) setClips(msg.clips);
-        renderControlsFromState();
-        renderCrateTable();
-      } else if (msg.type === 'clips') {
-        if (msg.state) appState = msg.state;
-        setClips(msg.clips || []);
-        renderControlsFromState();
-      } else if (msg.type === 'devices') {
-        devices = msg.devices || [];
-        updateHardwarePills();
-      } else if (msg.type === 'masterChanged') {
-        lastMasterDeviceId = msg.deviceId;
-        handleMasterTransition(msg.deviceId);
+        bootstrappedFromNode = true;
+        clearTimeout(fallbackTimer);
       }
+      handleServerMessage(msg);
     } catch {
       // Ignore parse errors
     }
   };
 
-  ws.onclose = () => setTimeout(connectWebSocket, 1200);
+  ws.onerror = () => {
+    if (!bootstrappedFromNode && !appState) {
+      clearTimeout(fallbackTimer);
+      activateStaticHost();
+    }
+  };
+
+  ws.onclose = () => {
+    if (bootstrappedFromNode) {
+      setTimeout(connectBackend, 1200);
+    } else if (!appState) {
+      clearTimeout(fallbackTimer);
+      activateStaticHost();
+    }
+  };
 }
 
 bindEvents();
 fxRack.bindDom();
-connectWebSocket();
+connectBackend();
 requestAnimationFrame(mainAnimationLoop);
