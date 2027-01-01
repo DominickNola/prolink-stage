@@ -24,13 +24,13 @@
     <!-- TOP SYSTEM & PRO DJ LINK BAR -->
     <header class="top-bar" id="top-header">
       <div class="brand-group">
-        <h1 class="brand-title">PROLINK STAGE <span class="brand-slash">// V1.1</span></h1>
+        <h1 class="brand-title">PROLINK STAGE <span class="brand-slash">// V1.2</span></h1>
         <div class="mode-switch" role="tablist" aria-label="Operating Mode">
           <button id="btn-mode-prolink" class="mode-btn active-prolink" type="button">
             PRO DJ LINK SYNC
           </button>
           <button id="btn-mode-standalone" class="mode-btn" type="button">
-            STANDALONE
+            STANDALONE + S2
           </button>
         </div>
       </div>
@@ -47,6 +47,18 @@
         <div class="hw-pill djs" id="pill-djs-3">
           <span class="dot"></span>
           <span class="pill-text">DJS-1000</span>
+        </div>
+        <button
+          class="hw-pill s2-pill"
+          id="btn-connect-s2"
+          type="button"
+          title="Connect Native Instruments Traktor Kontrol S2 MK3 over USB (WebHID)"
+        >
+          <span class="dot"></span>
+          <span class="pill-text">CONNECT S2 MK3 (USB)</span>
+        </button>
+        <div class="hw-pill s2-telemetry" id="s2-telemetry-pill">
+          <span id="s2-telemetry-text">S2: READY (STANDALONE)</span>
         </div>
       </div>
 
@@ -96,6 +108,17 @@
       </div>
 
       <div class="sim-controls-group">
+        <button
+          id="btn-s2-ext-clock"
+          class="mini-btn active-toggle"
+          type="button"
+          title="When performing on the S2 in Standalone mode, lock Pad Visuals &amp; FX BPM to guest DJ on CDJs"
+        >
+          CDJ EXT CLOCK: ON
+        </button>
+        <button id="btn-clear-pad-visuals" class="mini-btn" type="button">
+          CLEAR PAD VISUALS
+        </button>
         <button id="btn-standalone-audio" class="mini-btn" type="button">
           STANDALONE AUDIO: MUTED
         </button>
@@ -186,20 +209,19 @@
                   max="8"
                   step="0.1"
                   value="0"
-                  style="width:68px;accent-color:#f97316;"
+                  style="width:64px;accent-color:#f97316;"
                   title="Deck A Pitch (-8% to +8%)"
                 />
               </div>
-              <div class="hotcue-row" id="hotcues-deck-a">
-                <button class="hotcue-btn" data-deck="A" data-cue="1" type="button">1</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="2" type="button">2</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="3" type="button">3</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="4" type="button">4</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="5" type="button">5</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="6" type="button">6</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="7" type="button">7</button>
-                <button class="hotcue-btn" data-deck="A" data-cue="8" type="button">8</button>
+              <div class="s2-pad-tabs">
+                <button class="s2-mode-tab active" data-pad-tab-a="visuals" type="button">
+                  PAD VISUALS (S2 LEFT)
+                </button>
+                <button class="s2-mode-tab" data-pad-tab-a="hotcues" type="button">
+                  HOTCUES 1-8
+                </button>
               </div>
+              <div class="s2-pad-matrix" id="pad-matrix-a"></div>
             </div>
           </div>
         </article>
@@ -263,7 +285,7 @@
             </button>
 
             <div class="xfader-track-wrap">
-              <span class="xfader-end-label">DECK A</span>
+              <span class="xfader-end-label">A</span>
               <input
                 id="slider-crossfader"
                 class="xfader-slider"
@@ -274,7 +296,19 @@
                 value="0"
                 aria-label="Deck A to Deck B Video Crossfader"
               />
-              <span class="xfader-end-label">DECK B</span>
+              <span class="xfader-end-label">B</span>
+              <span class="xfader-end-label" style="margin-left:4px;color:#67e8f9;">PAD</span>
+              <input
+                id="slider-pad-visual-mix"
+                type="range"
+                min="0"
+                max="1"
+                step="0.02"
+                value="0.85"
+                style="width:52px;accent-color:#06b6d4;"
+                title="Pad Visuals Overlay Brightness (S2 SAMPLES Knob)"
+                aria-label="Pad Visuals Mix Level"
+              />
             </div>
           </div>
         </article>
@@ -350,20 +384,19 @@
                   max="8"
                   step="0.1"
                   value="0"
-                  style="width:68px;accent-color:#06b6d4;"
+                  style="width:64px;accent-color:#06b6d4;"
                   title="Deck B Pitch (-8% to +8%)"
                 />
               </div>
-              <div class="hotcue-row" id="hotcues-deck-b">
-                <button class="hotcue-btn" data-deck="B" data-cue="1" type="button">1</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="2" type="button">2</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="3" type="button">3</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="4" type="button">4</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="5" type="button">5</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="6" type="button">6</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="7" type="button">7</button>
-                <button class="hotcue-btn" data-deck="B" data-cue="8" type="button">8</button>
+              <div class="s2-pad-tabs">
+                <button class="s2-mode-tab active" data-pad-tab-b="fx" type="button">
+                  STAGE FX PADS (S2 RIGHT)
+                </button>
+                <button class="s2-mode-tab" data-pad-tab-b="hotcues" type="button">
+                  HOTCUES 1-8
+                </button>
               </div>
+              <div class="s2-pad-matrix" id="pad-matrix-b"></div>
             </div>
           </div>
         </article>

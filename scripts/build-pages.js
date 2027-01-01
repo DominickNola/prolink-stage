@@ -58,7 +58,7 @@ async function buildPages() {
 
   await fsp.writeFile(
     path.join(DOCS_OUT, 'static-manifest.json'),
-    `${JSON.stringify({ version: '1.1.0', clips: staticClips }, null, 2)}\n`,
+    `${JSON.stringify({ version: '1.2.0', clips: staticClips }, null, 2)}\n`,
     'utf8'
   );
 

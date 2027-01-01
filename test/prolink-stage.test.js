@@ -11,9 +11,78 @@ import {
   StatusFlag,
 } from '../src/server/prolink-udp.js';
 import { parseFilenameHints } from '../src/server/media-library.js';
-import { computeInverseHomographyMat3, FX_BITS } from '../src/public/js/webgl-mapper.js';
+import {
+  computeInverseHomographyMat3,
+  FX_BITS,
+  PAD_VISUAL_BITS,
+} from '../src/public/js/webgl-mapper.js';
+import {
+  parseS2ShortReport,
+  parseS2LongReport,
+  buildS2LedReport,
+} from '../src/public/js/s2-controller.js';
 import { StageFxController } from '../src/public/js/fx-controller.js';
 import { startStageServer } from '../src/server/index.js';
+
+test('Traktor S2 MK3 WebHID Short Report (0x01), Long Report (0x02), and RGB LED Report (0x80) decode cleanly', () => {
+  // 19-byte W3C WebHID Input Report 0x01 (reportId stripped by browser)
+  const shortBuf = new Uint8Array(19);
+  shortBuf[0x01 - 1] = 0x80; // Deck A SAMPLES (Pad Visuals) mode button
+  shortBuf[0x02 - 1] = 0x08 | 0x40; // Deck A PLAY + Pad 3 (CYBER GRID)
+  shortBuf[0x03 - 1] = 0x08 | 0x20; // Deck A Pad 8 (ACID PLASMA) + Mixer FX 2
+  shortBuf[0x05 - 1] = 0x02 | 0x20; // Deck B SAMPLES (Stage FX) mode + PLAY
+  shortBuf[0x06 - 1] = 0x04; // Deck B Pad 5 (RGB PRISM)
+  shortBuf[0x09 - 1] = 0x37; // Deck A browseNibble=7, moveNibble=3
+  const shortView = new DataView(shortBuf.buffer);
+  shortView.setUint16(0x0c - 1, 1024, true); // Deck A jogTicks
+  shortView.setUint16(0x10 - 1, 2048, true); // Deck B jogTicks
+
+  const shortParsed = parseS2ShortReport(shortView);
+  assert.ok(shortParsed);
+  assert.equal(shortParsed.deckA.samplesMode, true);
+  assert.equal(shortParsed.deckA.play, true);
+  assert.equal(shortParsed.deckA.pads[2], true); // Pad 3
+  assert.equal(shortParsed.deckA.pads[7], true); // Pad 8
+  assert.equal(shortParsed.deckA.browseNibble, 7);
+  assert.equal(shortParsed.deckA.moveNibble, 3);
+  assert.equal(shortParsed.deckA.jogTicks, 1024);
+  assert.equal(shortParsed.deckB.samplesMode, true);
+  assert.equal(shortParsed.deckB.play, true);
+  assert.equal(shortParsed.deckB.pads[4], true); // Pad 5
+  assert.equal(shortParsed.deckB.jogTicks, 2048);
+  assert.equal(shortParsed.mixer.fx2, true);
+
+  // 38-byte W3C WebHID Input Report 0x02 (12-bit 0..4095 analog faders & knobs)
+  const longBuf = new Uint8Array(38);
+  const longView = new DataView(longBuf.buffer);
+  longView.setUint16(0x03 - 1, 4095, true); // Deck A channel fader 100%
+  longView.setUint16(0x05 - 1, 2048, true); // Crossfader ~50%
+  longView.setUint16(0x07 - 1, 1024, true); // Deck B channel fader ~25%
+  longView.setUint16(0x17 - 1, 3685, true); // SAMPLES knob ~90% (Pad Visuals mix)
+
+  const longParsed = parseS2LongReport(longView);
+  assert.ok(longParsed);
+  assert.equal(longParsed.opacityA, 1);
+  assert.ok(Math.abs(longParsed.crossfader - 2048 / 4095) < 1e-4);
+  assert.ok(Math.abs(longParsed.opacityB - 1024 / 4095) < 1e-4);
+  assert.ok(Math.abs(longParsed.samplerMix - 3685 / 4095) < 1e-4);
+
+  // 61-byte Output Report 0x80 RGB LED frame
+  const ledReport = buildS2LedReport({
+    deckAPlaying: true,
+    deckBPlaying: false,
+    padModeA: 'visuals',
+    padModeB: 'fx',
+    padVisualMask: PAD_VISUAL_BITS.CYBER_GRID,
+    fxMask: FX_BITS.RGB_PRISM,
+  });
+  assert.equal(ledReport.byteLength, 61);
+  assert.equal(ledReport[0x0c - 1], 0x7e); // Deck A Play bright
+  assert.equal(ledReport[0x33 - 1], 0x7c); // Deck B Play dim
+  assert.equal(ledReport[0x0d + 2 - 1], 0x22); // Left Pad 3 bright cyan
+  assert.equal(ledReport[0x0d + 0 - 1], 0x20); // Left Pad 1 dim cyan
+  assert.equal(ledReport[0x34 + 4 - 1], 0x06); // Right Pad 5 bright red/orange
+});
 
 test('StageFxController ramps 4-Bar Auto-Build and auto-releases on Beat 17 drop', () => {
   globalThis.document = globalThis.document || { getElementById: () => null };

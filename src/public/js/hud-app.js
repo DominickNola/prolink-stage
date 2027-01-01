@@ -1,7 +1,12 @@
-import { WebGLSurfaceMapper, DEFAULT_FX_RENDER_STATE } from './webgl-mapper.js';
+import {
+  WebGLSurfaceMapper,
+  DEFAULT_FX_RENDER_STATE,
+  DEFAULT_PAD_VISUAL_STATE,
+} from './webgl-mapper.js';
 import { VideoDeckController, CrossfadeAnimator } from './sync-engine.js';
 import { StageFxController } from './fx-controller.js';
 import { StaticStageHost } from './static-host.js';
+import { TraktorS2Controller } from './s2-controller.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,6 +34,135 @@ let pendingQuantizedGo = null; // { targetPerfMs, cueIndex }
 let draggingCornerIdx = null;
 let lastMasterDeviceId = null;
 let latestFxState = { ...DEFAULT_FX_RENDER_STATE };
+let latestPadVisState = { ...DEFAULT_PAD_VISUAL_STATE };
+let lastObservedFxMask = -1;
+
+function triggerHotCueOnDeck(deckKey, idx) {
+  const deviceId = deckKey === 'A' ? 1 : 2;
+  const deck = deckKey === 'A' ? deckA : deckB;
+  if (appState?.mode === 'prolink' && appState?.simulatorEnabled) {
+    sendSimCommand({ deviceId, type: 'hotCue', index: idx });
+  } else if (deck.clip) {
+    const totalBars = Math.max(1, deck.clip.bars || 8);
+    const targetBar = Math.min(
+      totalBars,
+      (idx - 1) * Math.max(1, Math.floor(totalBars / 8)) + 1
+    );
+    const secPerBar = (60 / (deck.clip.bpm || 128)) * 4;
+    deck.video.currentTime = Math.max(0, (targetBar - 1) * secPerBar);
+  }
+}
+
+const s2Controller = new TraktorS2Controller({
+  getMode: () => appState?.mode || 'prolink',
+  onRequestStandalone: () => patchState({ mode: 'standalone' }),
+  isDeckPlaying: (side) => !(side === 'A' ? deckA : deckB).video.paused,
+  getFxMask: () => fxRack.manualMask | fxRack.xyTempMask,
+  onTogglePlay: (side) => {
+    const d = side === 'A' ? deckA : deckB;
+    d.standalonePlaying = !d.standalonePlaying;
+  },
+  onCue: (side) => {
+    const d = side === 'A' ? deckA : deckB;
+    d.standalonePlaying = false;
+    d.standaloneLoopActive = false;
+    d.video.currentTime = 0;
+  },
+  onSyncDeck: (side) => {
+    const target = side === 'A' ? deckA : deckB;
+    const ref = side === 'A' ? deckB : deckA;
+    const masterDev = devices.find((dv) => dv.isMaster) || devices[0];
+    const refBpm =
+      s2Controller.extClockFollow && masterDev?.effectiveBpm
+        ? masterDev.effectiveBpm
+        : ref.getMetrics().effectiveBpm;
+    const baseBpm = target.clip?.bpm || 128;
+    target.standalonePitch = Math.max(-16, Math.min(16, ((refBpm - baseBpm) / baseBpm) * 100));
+    const slider = $(`slider-deck-${side.toLowerCase()}-pitch`);
+    if (slider) slider.value = String(target.standalonePitch.toFixed(1));
+  },
+  onTapBpm: (side, tappedBpm) => {
+    const target = side === 'A' ? deckA : deckB;
+    const baseBpm = target.clip?.bpm || 128;
+    target.standalonePitch = Math.max(-16, Math.min(16, ((tappedBpm - baseBpm) / baseBpm) * 100));
+  },
+  onHotCue: (side, idx) => triggerHotCueOnDeck(side, idx),
+  onToggleLoop: (side) => {
+    const d = side === 'A' ? deckA : deckB;
+    if (!d.clip) return;
+    if (d.standaloneLoopActive) {
+      d.standaloneLoopActive = false;
+    } else {
+      const secPerBar = (60 / (d.clip.bpm || 128)) * 4;
+      const barStart = Math.floor((d.video.currentTime || 0) / secPerBar) * secPerBar;
+      d.standaloneLoopStartSec = barStart;
+      d.standaloneLoopEndSec = barStart + secPerBar * 4;
+      d.standaloneLoopActive = true;
+    }
+  },
+  onBeatJump: (side, deltaBars) => {
+    const d = side === 'A' ? deckA : deckB;
+    if (!d.clip) return;
+    const secPerBar = (60 / (d.clip.bpm || 128)) * 4;
+    const dur = d.video.duration || d.clip.durationSec || 15;
+    d.video.currentTime = Math.max(0, Math.min(dur - 0.05, (d.video.currentTime || 0) + deltaBars * secPerBar));
+  },
+  onJogNudge: (side, secDelta) => {
+    const d = side === 'A' ? deckA : deckB;
+    const dur = d.video.duration || d.clip?.durationSec || 15;
+    d.video.currentTime = ((d.video.currentTime || 0) + secDelta + dur) % dur;
+  },
+  onPitch: (side, pitchPct) => {
+    const d = side === 'A' ? deckA : deckB;
+    d.standalonePitch = pitchPct;
+    const slider = $(`slider-deck-${side.toLowerCase()}-pitch`);
+    if (slider) slider.value = String(pitchPct.toFixed(1));
+  },
+  onCrossfader: (val) => {
+    xfaderAnim.active = false;
+    $('slider-crossfader').value = String(val.toFixed(3));
+    patchState({ crossfader: Number(val.toFixed(3)) });
+  },
+  onBrowseQueue: (delta) => {
+    const len = appState?.setQueue?.length || 1;
+    const next = (((s2Controller.browseCursorIdx + delta) % len) + len) % len;
+    s2Controller.browseCursorIdx = next;
+    renderCrateTable();
+    return next;
+  },
+  onLoadCueToDeck: (side, cueIdx) => {
+    const cue = appState?.setQueue?.[cueIdx];
+    const clip = cue ? clipById.get(cue.clipId) : null;
+    if (!clip) return;
+    (side === 'A' ? deckA : deckB).loadClip(clip, { autoPlay: false });
+    renderCrateTable();
+  },
+  onPlayCueNow: (cueIdx) => fireCueNow(cueIdx, { forceStandalone: true }),
+  onToggleFxBit: (bit) => {
+    fxRack.manualMask ^= bit;
+    fxRack.syncDom();
+  },
+  onFxMacro: (val) => {
+    fxRack.intensity = val;
+    fxRack.syncDom();
+  },
+  onFxSub: (val) => {
+    fxRack.subParam = val;
+    fxRack.syncDom();
+  },
+  onFxResonance: (val) => {
+    fxRack.resonance = val;
+    fxRack.syncDom();
+  },
+  onStartRiser: (bars) => fxRack.startAutoRiser(bars),
+  onReleaseFx: () => fxRack.triggerReleaseDrop(),
+  onCycleQuantize: () => {
+    const order = ['instant', 'beat', 'bar'];
+    const cur = appState?.quantizeGo || 'bar';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    patchState({ quantizeGo: next });
+  },
+});
 
 // FPS measurement
 let frameCounter = 0;
@@ -664,6 +798,7 @@ function broadcastTransportToProjector() {
     djsWeight: appState.djsOverlayActive ? appState.djsOverlayOpacity || 0.85 : 0,
     showGrid: Boolean(appState.showCalibrationGrid),
     fx: latestFxState,
+    padVisuals: latestPadVisState,
     deckA: {
       streamUrl: deckA.clip?.streamUrl || '',
       currentTime: deckA.video.currentTime || 0,
@@ -751,17 +886,19 @@ function mainAnimationLoop() {
       drawPhraseStrip($('canvas-phrase-a'), deckA, appState.mode === 'prolink' ? d1 : null);
       drawPhraseStrip($('canvas-phrase-b'), deckB, appState.mode === 'prolink' ? d2 : null);
 
-      // Compute continuous musical beat phase for Stage FX Rack shaders & auto-risers
+      // Compute continuous musical beat phase (slaves to guest DJ on CDJs if CDJ EXT CLOCK is ON!)
       const activeDeck = (appState.crossfader || 0) <= 0.5 ? deckA : deckB;
+      const masterDev = devices.find((d) => d.isMaster) || d1 || d2;
       let beatFloat = 0;
       let currentBar = 1;
-      if (appState.mode === 'prolink') {
-        const masterDev = devices.find((d) => d.isMaster) || d1 || d2;
-        if (masterDev) {
-          const msPerBeat = 60000 / Math.max(30, masterDev.trackBpm || 128);
-          beatFloat = Math.max(0, (masterDev.playheadMs || 0) / msPerBeat);
-          currentBar = masterDev.bar || 1;
-        }
+
+      if (
+        (appState.mode === 'prolink' || (s2Controller.extClockFollow && masterDev?.isPlaying)) &&
+        masterDev
+      ) {
+        const msPerBeat = 60000 / Math.max(30, masterDev.trackBpm || 128);
+        beatFloat = Math.max(0, (masterDev.playheadMs || 0) / msPerBeat);
+        currentBar = masterDev.bar || 1;
       } else {
         const m = activeDeck.getMetrics();
         const secPerBeat = 60 / Math.max(30, m.bpm || 128);
@@ -775,6 +912,14 @@ function mainAnimationLoop() {
         activeClip: activeDeck.clip,
       });
 
+      latestPadVisState = s2Controller.step();
+
+      if (latestFxState.mask !== lastObservedFxMask) {
+        lastObservedFxMask = latestFxState.mask;
+        s2Controller.syncDom();
+        s2Controller.pushLeds();
+      }
+
       masterMapper.render({
         videoA,
         videoB,
@@ -785,6 +930,7 @@ function mainAnimationLoop() {
         djsWeight: appState.djsOverlayActive ? appState.djsOverlayOpacity || 0.85 : 0,
         showGrid: Boolean(appState.showCalibrationGrid),
         fx: latestFxState,
+        padVisuals: latestPadVisState,
       });
 
       broadcastTransportToProjector();
@@ -1268,5 +1414,6 @@ function connectBackend() {
 
 bindEvents();
 fxRack.bindDom();
+s2Controller.bindDom();
 connectBackend();
 requestAnimationFrame(mainAnimationLoop);

@@ -1,4 +1,8 @@
-import { WebGLSurfaceMapper, DEFAULT_FX_RENDER_STATE } from './webgl-mapper.js';
+import {
+  WebGLSurfaceMapper,
+  DEFAULT_FX_RENDER_STATE,
+  DEFAULT_PAD_VISUAL_STATE,
+} from './webgl-mapper.js';
 
 const canvas = document.getElementById('projector-canvas');
 const videoA = document.getElementById('proj-video-a');
@@ -20,6 +24,7 @@ let renderState = {
   djsWeight: 0,
   showGrid: false,
   fx: { ...DEFAULT_FX_RENDER_STATE },
+  padVisuals: { ...DEFAULT_PAD_VISUAL_STATE },
 };
 
 const loadedUrls = { A: '', B: '', DJS: '' };
@@ -74,19 +79,18 @@ function handleTransportMessage(msg) {
   if (msg.djsWeight !== undefined) renderState.djsWeight = Number(msg.djsWeight) || 0;
   if (msg.showGrid !== undefined) renderState.showGrid = Boolean(msg.showGrid);
   if (msg.fx) renderState.fx = msg.fx;
+  if (msg.padVisuals) renderState.padVisuals = msg.padVisuals;
 
   syncDeckVideo('A', videoA, msg.deckA);
   syncDeckVideo('B', videoB, msg.deckB);
   syncDeckVideo('DJS', videoDjs, msg.deckDjs);
 }
 
-// 1. Sub-millisecond local BroadcastChannel when opened on same Mac mini browser/Electron
 const bus = 'BroadcastChannel' in window ? new BroadcastChannel('prolink-stage-bus') : null;
 if (bus) {
   bus.onmessage = (ev) => handleTransportMessage(ev.data);
 }
 
-// 2. WebSocket fallback & initial bootstrap (supports multi-machine / remote iPad setups)
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
@@ -124,7 +128,6 @@ if (!location.hostname.endsWith('github.io') && location.protocol !== 'file:') {
     .catch(() => {});
 }
 
-// Fullscreen & auto-hiding cursor UX for live stage projection
 let hideTimer = null;
 function showHintTemporarily() {
   document.body.classList.add('cursor-visible');
@@ -162,6 +165,7 @@ function renderLoop() {
     djsWeight: renderState.djsWeight,
     showGrid: renderState.showGrid,
     fx: renderState.fx,
+    padVisuals: renderState.padVisuals,
   });
   requestAnimationFrame(renderLoop);
 }
